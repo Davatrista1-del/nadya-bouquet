@@ -1,0 +1,1141 @@
+/* ==========================================================================
+   Warm Classic Parchment & Florist Boutique Stylesheet
+   Untuk Nadya Hapsyah
+   ========================================================================== */
+
+:root {
+  /* Core Backgrounds */
+  --bg-ivory: #FBF7F0;
+  --bg-center: #FFFDF9;
+  --bg-edge: #EFE6D5;
+
+  /* Wrapping Paper (Kraft / Linen) */
+  --kraft-light: #D7C2A8;
+  --kraft-mid: #C1A584;
+  --kraft-dark: #9E8262;
+
+  /* Ribbon (Champagne Gold & Espresso) */
+  --gold: #C5A059;
+  --gold-deep: #A67C37;
+  --gold-soft: #E5CA8A;
+  --brown-ribbon: #6D4C41;
+
+  /* Flowers */
+  --rose-light: #D98A8C;
+  --rose-mid: #C06C72;
+  --rose-deep: #A34E55;
+  --peach-light: #F2CFC2;
+  --peach-mid: #E8B4A0;
+  --gypso-white: #FFFDF7;
+
+  /* Foliage */
+  --sage-light: #95A681;
+  --sage-mid: #7D8F69;
+  --sage-dark: #5F704E;
+
+  /* Typography & Accents */
+  --text-espresso: #4E342E;
+  --text-muted: #765B52;
+  --text-soft: #967D73;
+  --accent-gold: #C5A059;
+
+  /* Font Families */
+  --font-script: 'Great Vibes', 'Alex Brush', 'Brush Script MT', cursive;
+  --font-serif: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --font-body: 'Cormorant Garamond', Garamond, Georgia, serif;
+
+  /* Motion Curves */
+  --ease-classic: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-bloom: cubic-bezier(0.34, 1.32, 0.64, 1);
+}
+
+/* Base Reset */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  background-color: var(--bg-ivory);
+  color: var(--text-espresso);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  position: relative;
+  background:
+    radial-gradient(ellipse 75% 70% at 50% 42%, var(--bg-center) 0%, var(--bg-ivory) 56%, var(--bg-edge) 100%);
+  background-attachment: fixed;
+}
+
+/* Subtle paper grain using inline SVG feTurbulence */
+.paper-grain {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.38;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.18'/%3E%3C/svg%3E");
+  background-size: 240px 240px;
+}
+
+.paper-vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: radial-gradient(
+    ellipse 82% 80% at 50% 45%,
+    rgba(255, 253, 249, 0) 45%,
+    rgba(158, 130, 98, 0.14) 100%
+  );
+}
+
+/* Floating petals canvas */
+#petalCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* ==========================================================================
+   Main Scene & State Container
+   ========================================================================== */
+.scene {
+  position: relative;
+  z-index: 4;
+  width: 100%;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: clamp(0.75rem, 2.5vh, 1.75rem) 1rem clamp(1.25rem, 3vh, 2rem);
+}
+
+/* ==========================================================================
+   Stage 1: Intro Overlay
+   ========================================================================== */
+.intro-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1.25rem;
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 0.72s var(--ease-classic),
+    transform 0.72s var(--ease-classic),
+    visibility 0.72s linear;
+  visibility: visible;
+}
+
+.scene[data-stage="revealing"] .intro-overlay,
+.scene[data-stage="complete"] .intro-overlay {
+  opacity: 0;
+  transform: translateY(-22px);
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.intro-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.9rem;
+  max-width: 380px;
+}
+
+.intro-eyebrow {
+  font-family: var(--font-serif);
+  font-size: 0.85rem;
+  font-weight: 400;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 0.35rem;
+  opacity: 0;
+  animation: fadeInUpSoft 1s var(--ease-classic) 0.15s forwards;
+}
+
+.wax-seal-trigger {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  border-radius: 50%;
+  outline: none;
+  position: relative;
+  opacity: 0;
+  animation:
+    fadeInScaleSoft 1.05s var(--ease-classic) 0.3s forwards,
+    gentleFloat 4.8s ease-in-out 1.35s infinite;
+  transition: transform 0.45s var(--ease-classic), filter 0.45s var(--ease-classic);
+}
+
+.wax-seal-trigger::after {
+  content: '';
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(197, 160, 89, 0.26) 0%, rgba(197, 160, 89, 0) 70%);
+  pointer-events: none;
+  z-index: -1;
+  transform: scale(1.1);
+  transition: transform 0.45s var(--ease-classic), opacity 0.45s var(--ease-classic);
+}
+
+.wax-seal-trigger:hover,
+.wax-seal-trigger:focus-visible {
+  transform: scale(1.045) translateY(-2px);
+}
+
+.wax-seal-trigger:hover::after,
+.wax-seal-trigger:focus-visible::after {
+  transform: scale(1.38);
+  opacity: 0.9;
+}
+
+.wax-seal-trigger:focus-visible {
+  box-shadow: 0 0 0 3px rgba(197, 160, 89, 0.45);
+}
+
+.wax-seal-svg {
+  display: block;
+  width: clamp(132px, 34vw, 158px);
+  height: auto;
+}
+
+.intro-whisper {
+  font-family: var(--font-body);
+  font-style: italic;
+  font-size: 1.02rem;
+  letter-spacing: 0.04em;
+  color: var(--text-soft);
+  margin-top: -0.2rem;
+  opacity: 0;
+  animation: fadeInUpSoft 1s var(--ease-classic) 0.52s forwards;
+}
+
+/* Shared Minimalist Buttons */
+.btn {
+  appearance: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.52rem;
+  border-radius: 999px;
+  font-family: var(--font-serif);
+  font-size: 0.88rem;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  padding: 0.82rem 1.75rem;
+  transition:
+    transform 0.35s var(--ease-classic),
+    box-shadow 0.35s var(--ease-classic),
+    background-color 0.35s var(--ease-classic),
+    border-color 0.35s var(--ease-classic),
+    color 0.35s var(--ease-classic);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(197, 160, 89, 0.42);
+}
+
+.btn-intro {
+  margin-top: 0.55rem;
+  background: linear-gradient(135deg, #FFFDF8 0%, #F5ECE0 100%);
+  color: var(--text-espresso);
+  border: 1px solid rgba(197, 160, 89, 0.65);
+  box-shadow:
+    0 8px 22px rgba(78, 52, 46, 0.09),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  padding: 0.92rem 2.1rem;
+  font-size: 0.92rem;
+  opacity: 0;
+  animation: fadeInUpSoft 1s var(--ease-classic) 0.68s forwards;
+}
+
+.btn-intro:hover {
+  transform: translateY(-2px);
+  border-color: var(--gold);
+  background: linear-gradient(135deg, #FFFFFF 0%, #F2E5D2 100%);
+  box-shadow:
+    0 12px 26px rgba(78, 52, 46, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+.btn-intro:active {
+  transform: translateY(0);
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #5C3D36 0%, #4E342E 100%);
+  color: #FBF7F0;
+  border: 1px solid rgba(197, 160, 89, 0.55);
+  box-shadow:
+    0 8px 20px rgba(78, 52, 46, 0.16),
+    inset 0 1px 0 rgba(235, 212, 162, 0.25);
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  background: linear-gradient(135deg, #6B4940 0%, #573A33 100%);
+  border-color: var(--gold-soft);
+  box-shadow: 0 12px 24px rgba(78, 52, 46, 0.22);
+}
+
+.btn-secondary {
+  background: rgba(255, 253, 248, 0.72);
+  color: var(--text-espresso);
+  border: 1px solid rgba(166, 124, 55, 0.42);
+  box-shadow: 0 4px 14px rgba(78, 52, 46, 0.06);
+  backdrop-filter: blur(4px);
+}
+
+.btn-secondary:hover {
+  transform: translateY(-2px);
+  background: rgba(255, 253, 248, 0.96);
+  border-color: var(--gold);
+  box-shadow: 0 8px 18px rgba(78, 52, 46, 0.11);
+}
+
+.btn:active {
+  transform: translateY(0) scale(0.985);
+}
+
+.btn-icon {
+  flex-shrink: 0;
+  opacity: 0.92;
+}
+
+/* ==========================================================================
+   Stages 2 & 3: Bouquet Stage Layout
+   ========================================================================== */
+.bouquet-stage {
+  width: 100%;
+  max-width: 720px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s var(--ease-classic);
+}
+
+.scene[data-stage="revealing"] .bouquet-stage,
+.scene[data-stage="complete"] .bouquet-stage {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.bouquet-wrapper {
+  position: relative;
+  width: min(88vw, 480px);
+  max-height: 58dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: -0.4rem;
+  touch-action: manipulation;
+}
+
+.bouquet-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 58dvh;
+  overflow: visible;
+  user-select: none;
+}
+
+/* Parallax layer smooth GPU transforms */
+.parallax-layer {
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
+}
+
+/* ==========================================================================
+   Stage 2 Choreographed Bouquet Reveal Animations
+   Timeline:
+     0.0s - 0.8s : Back wrapping paper + tissue rises smoothly
+     0.5s - 1.8s : Stems & eucalyptus foliage grow & fan open
+     1.2s - 2.6s : Main roses, peonies & baby's breath bloom (staggered 120ms)
+     2.0s - 2.8s : Front wrapping folds & champagne ribbon bow + golden sparkles
+   ========================================================================== */
+
+/* Base hidden resting state before reveal starts */
+.bouquet-shadow {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0.7);
+}
+
+.layer-paper-back {
+  opacity: 0;
+  transform-box: view-box;
+  transform-origin: 300px 580px;
+  transform: translateY(72px) scale(0.92);
+}
+
+.stem-item {
+  opacity: 0;
+  transform-box: view-box;
+  transform-origin: 300px 468px;
+  transform: scaleY(0.08);
+}
+
+.foliage-item {
+  opacity: 0;
+  transform-box: view-box;
+  transform-origin: 300px 452px;
+  transform: scale(0.22) rotate(var(--foliage-init-rot, 0deg));
+}
+
+.flower-item {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center center;
+  transform: scale(0.02) rotate(-14deg);
+}
+
+.gypso-item {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  transform: scale(0.18);
+}
+
+.layer-paper-front {
+  opacity: 0;
+  transform-box: view-box;
+  transform-origin: 300px 480px;
+  transform: translateY(38px) scale(0.96);
+}
+
+.paper-fold-left {
+  transform-box: view-box;
+  transform-origin: 300px 462px;
+  transform: rotate(-11deg) translateX(-18px);
+}
+
+.paper-fold-right {
+  transform-box: view-box;
+  transform-origin: 300px 462px;
+  transform: rotate(11deg) translateX(18px);
+}
+
+.layer-ribbon {
+  opacity: 0;
+  transform-box: view-box;
+  transform-origin: 300px 458px;
+  transform: scale(0.72) translateY(14px);
+}
+
+.sparkle-item {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0);
+}
+
+/* Active choreography when revealing OR complete */
+.scene[data-stage="revealing"] .bouquet-shadow,
+.scene[data-stage="complete"] .bouquet-shadow {
+  animation: shadowReveal 0.9s var(--ease-classic) 0.1s forwards;
+}
+
+.scene[data-stage="revealing"] .layer-paper-back,
+.scene[data-stage="complete"] .layer-paper-back {
+  animation: paperBackRise 0.85s var(--ease-classic) 0.02s forwards;
+}
+
+.scene[data-stage="revealing"] .stem-item,
+.scene[data-stage="complete"] .stem-item {
+  animation: stemGrow 0.95s var(--ease-classic) var(--delay, 0.5s) forwards;
+}
+
+.scene[data-stage="revealing"] .foliage-item,
+.scene[data-stage="complete"] .foliage-item {
+  animation: foliageFan 1.05s var(--ease-classic) var(--delay, 0.55s) forwards;
+}
+
+.scene[data-stage="revealing"] .flower-item,
+.scene[data-stage="complete"] .flower-item {
+  animation: flowerBloom 0.92s var(--ease-bloom) var(--delay, 1.2s) forwards;
+}
+
+.scene[data-stage="revealing"] .gypso-item,
+.scene[data-stage="complete"] .gypso-item {
+  animation: gypsoPop 0.82s var(--ease-bloom) var(--delay, 1.55s) forwards;
+}
+
+.scene[data-stage="revealing"] .layer-paper-front,
+.scene[data-stage="complete"] .layer-paper-front {
+  animation: paperFrontClose 0.78s var(--ease-classic) 1.98s forwards;
+}
+
+.scene[data-stage="revealing"] .paper-fold-left,
+.scene[data-stage="complete"] .paper-fold-left {
+  animation: foldLeftIn 0.82s var(--ease-classic) 2.02s forwards;
+}
+
+.scene[data-stage="revealing"] .paper-fold-right,
+.scene[data-stage="complete"] .paper-fold-right {
+  animation: foldRightIn 0.82s var(--ease-classic) 2.08s forwards;
+}
+
+.scene[data-stage="revealing"] .layer-ribbon,
+.scene[data-stage="complete"] .layer-ribbon {
+  animation: ribbonTieIn 0.76s var(--ease-bloom) 2.16s forwards;
+}
+
+.scene[data-stage="revealing"] .sparkle-item,
+.scene[data-stage="complete"] .sparkle-item {
+  animation:
+    sparkleAppear 0.75s var(--ease-classic) var(--delay, 2.32s) forwards,
+    sparkleTwinkle var(--twinkle-dur, 4.2s) ease-in-out var(--twinkle-delay, 3s) infinite;
+}
+
+/* Elastic hover / touch breeze sway (applied on inner wrapper so bloom transform stays untouched) */
+.sway-wrap {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  transition: transform 0.65s cubic-bezier(0.22, 1.25, 0.36, 1);
+  cursor: pointer;
+}
+
+.sway-wrap.is-swaying {
+  animation: breezeSway 1.35s var(--ease-classic);
+}
+
+.flower-hit:hover .sway-wrap {
+  transform: rotate(3.8deg) scale(1.045) translateY(-2px);
+}
+
+.foliage-hit:hover .sway-wrap {
+  transform: rotate(-3.2deg) scale(1.03);
+}
+
+/* ==========================================================================
+   Stage 3: Recipient Name, Subtitle & Action Bar
+   ========================================================================== */
+.dedication {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-top: clamp(0.15rem, 1.2dvh, 0.65rem);
+  padding: 0 0.75rem;
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 0.95s var(--ease-classic),
+    transform 0.95s var(--ease-classic);
+}
+
+.scene[data-stage="complete"] .dedication {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.ornament-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-bottom: 0.25rem;
+  opacity: 0.85;
+}
+
+.divider-line {
+  width: clamp(34px, 9vw, 68px);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(197, 160, 89, 0.85), transparent);
+}
+
+.recipient-name {
+  font-family: var(--font-script);
+  font-weight: 400;
+  font-size: clamp(2.8rem, 6vw, 4.8rem);
+  line-height: 1.16;
+  letter-spacing: 0.015em;
+  padding: 0.08em 0.18em;
+  margin: 0;
+  color: var(--text-espresso);
+  background: linear-gradient(
+    112deg,
+    #4E342E 0%,
+    #4E342E 38%,
+    #B0883E 48%,
+    #E7CB89 52%,
+    #A67C37 56%,
+    #4E342E 66%,
+    #4E342E 100%
+  );
+  background-size: 280% 100%;
+  background-position: 100% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 10px rgba(197, 160, 89, 0.14));
+}
+
+.scene[data-stage="complete"] .recipient-name {
+  animation: goldShimmerSweep 6.2s ease-in-out 0.55s infinite;
+}
+
+.recipient-subtitle {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(0.95rem, 2.2vw, 1.16rem);
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  margin-top: 0.1rem;
+}
+
+.action-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.78rem;
+  margin-top: clamp(0.95rem, 2.4dvh, 1.45rem);
+  opacity: 0;
+  transform: translateY(14px);
+  pointer-events: none;
+  transition:
+    opacity 0.85s var(--ease-classic) 0.28s,
+    transform 0.85s var(--ease-classic) 0.28s;
+}
+
+.scene[data-stage="complete"] .action-bar {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+/* ==========================================================================
+   Secret Greeting Card Modal (Folded Parchment Letter Style)
+   ========================================================================== */
+.card-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  perspective: 1200px;
+  visibility: hidden;
+  pointer-events: none;
+  transition: visibility 0.45s linear;
+}
+
+.card-modal.is-open {
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.card-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(62, 42, 34, 0.34);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  opacity: 0;
+  transition: opacity 0.42s var(--ease-classic);
+}
+
+.card-modal.is-open .card-backdrop {
+  opacity: 1;
+}
+
+.greeting-card {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 490px);
+  max-height: 86dvh;
+  overflow-y: auto;
+  padding: 10px;
+  border-radius: 6px;
+  background:
+    radial-gradient(ellipse at 25% 15%, #FFFDF9 0%, #FAF3E7 62%, #EFE2CE 100%);
+  box-shadow:
+    0 24px 60px rgba(58, 38, 30, 0.24),
+    0 6px 18px rgba(58, 38, 30, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  transform-origin: top center;
+  transform: translateY(20px) rotateX(12deg) scale(0.94);
+  opacity: 0;
+  transition:
+    transform 0.56s var(--ease-classic),
+    opacity 0.42s var(--ease-classic);
+}
+
+.card-modal.is-open .greeting-card {
+  transform: translateY(0) rotateX(0deg) scale(1);
+  opacity: 1;
+}
+
+/* Soft horizontal paper-fold crease across the middle of the letter */
+.card-fold-line {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: 50%;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(138, 106, 78, 0.14) 22%,
+    rgba(138, 106, 78, 0.16) 50%,
+    rgba(138, 106, 78, 0.14) 78%,
+    transparent
+  );
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.card-inner-frame {
+  position: relative;
+  border: 1px solid rgba(197, 160, 89, 0.48);
+  border-radius: 3px;
+  padding: clamp(1.9rem, 5vw, 2.75rem) clamp(1.5rem, 5vw, 2.4rem) clamp(1.85rem, 4.5vw, 2.4rem);
+  text-align: center;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='0.06'/%3E%3C/svg%3E");
+}
+
+.card-inner-frame::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border: 1px solid rgba(197, 160, 89, 0.22);
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+.card-close {
+  position: absolute;
+  top: 0.7rem;
+  right: 0.75rem;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: 1.65rem;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition:
+    color 0.28s var(--ease-classic),
+    background-color 0.28s var(--ease-classic),
+    border-color 0.28s var(--ease-classic),
+    transform 0.28s var(--ease-classic);
+}
+
+.card-close:hover,
+.card-close:focus-visible {
+  color: var(--text-espresso);
+  background: rgba(197, 160, 89, 0.14);
+  border-color: rgba(197, 160, 89, 0.42);
+  transform: rotate(90deg);
+  outline: none;
+}
+
+.card-emblem {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 0.75rem;
+}
+
+.card-eyebrow {
+  font-family: var(--font-serif);
+  font-size: 0.72rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--gold-deep);
+  margin-bottom: 0.55rem;
+}
+
+.card-title {
+  font-family: var(--font-script);
+  font-weight: 400;
+  font-size: clamp(2rem, 5.5vw, 2.55rem);
+  color: var(--text-espresso);
+  line-height: 1.18;
+  margin-bottom: 1.1rem;
+}
+
+.card-body {
+  font-family: var(--font-body);
+  font-size: clamp(1.06rem, 2.5vw, 1.18rem);
+  line-height: 1.78;
+  color: var(--text-espresso);
+  text-align: center;
+  white-space: pre-line;
+  padding: 0 0.2rem;
+}
+
+.card-signature {
+  margin-top: 1.5rem;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 0.96rem;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+}
+
+/* ==========================================================================
+   Keyframes
+   ========================================================================== */
+@keyframes fadeInUpSoft {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeInScaleSoft {
+  from {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes gentleFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+
+@keyframes shadowReveal {
+  from {
+    opacity: 0;
+    transform: scale(0.65);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes paperBackRise {
+  0% {
+    opacity: 0;
+    transform: translateY(72px) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes stemGrow {
+  0% {
+    opacity: 0;
+    transform: scaleY(0.06);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+@keyframes foliageFan {
+  0% {
+    opacity: 0;
+    transform: scale(0.22) rotate(var(--foliage-init-rot, 0deg));
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes flowerBloom {
+  0% {
+    opacity: 0;
+    transform: scale(0.04) rotate(-14deg);
+  }
+  22% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.07) rotate(2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes gypsoPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.18) rotate(-5deg);
+  }
+  35% {
+    opacity: 1;
+  }
+  74% {
+    opacity: 1;
+    transform: scale(1.06) rotate(1.5deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes paperFrontClose {
+  0% {
+    opacity: 0;
+    transform: translateY(38px) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes foldLeftIn {
+  0% {
+    transform: rotate(-11deg) translateX(-18px);
+  }
+  100% {
+    transform: rotate(0deg) translateX(0);
+  }
+}
+
+@keyframes foldRightIn {
+  0% {
+    transform: rotate(11deg) translateX(18px);
+  }
+  100% {
+    transform: rotate(0deg) translateX(0);
+  }
+}
+
+@keyframes ribbonTieIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.72) translateY(14px);
+  }
+  72% {
+    opacity: 1;
+    transform: scale(1.05) translateY(-1px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes sparkleAppear {
+  0% {
+    opacity: 0;
+    transform: scale(0);
+  }
+  100% {
+    opacity: var(--sparkle-op, 0.78);
+    transform: scale(1);
+  }
+}
+
+@keyframes sparkleTwinkle {
+  0%, 100% {
+    opacity: var(--sparkle-op, 0.78);
+    transform: scale(1);
+  }
+  50% {
+    opacity: calc(var(--sparkle-op, 0.78) * 0.35);
+    transform: scale(0.78);
+  }
+}
+
+@keyframes goldShimmerSweep {
+  0% {
+    background-position: 100% 0;
+  }
+  42% {
+    background-position: -40% 0;
+  }
+  100% {
+    background-position: -40% 0;
+  }
+}
+
+@keyframes breezeSway {
+  0% { transform: rotate(0deg) scale(1); }
+  22% { transform: rotate(5.2deg) scale(1.05); }
+  48% { transform: rotate(-3.4deg) scale(1.02); }
+  72% { transform: rotate(1.8deg) scale(1.01); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+
+/* ==========================================================================
+   Responsive Design (Smartphone, Tablet, Desktop)
+   ========================================================================== */
+@media (max-width: 600px) {
+  .scene {
+    padding: 0.75rem 0.75rem 1.5rem;
+  }
+
+  .bouquet-wrapper {
+    width: min(94vw, 390px);
+    max-height: 54dvh;
+    margin-top: 0;
+  }
+
+  .bouquet-svg {
+    max-height: 54dvh;
+  }
+
+  .recipient-name {
+    font-size: clamp(2.8rem, 11.2vw, 3.6rem);
+  }
+
+  .action-bar {
+    width: 100%;
+    gap: 0.65rem;
+  }
+
+  .btn-primary,
+  .btn-secondary {
+    padding: 0.78rem 1.35rem;
+    font-size: 0.84rem;
+  }
+}
+
+@media (max-width: 390px) {
+  .recipient-name {
+    font-size: 2.8rem;
+    padding: 0.08em 0.06em;
+  }
+}
+
+@media (min-width: 1200px) and (min-height: 780px) {
+  .bouquet-wrapper {
+    width: min(82vw, 520px);
+    max-height: 59dvh;
+  }
+
+  .bouquet-svg {
+    max-height: 59dvh;
+  }
+}
+
+/* Short landscape / compact laptops (e.g. 1280x720) */
+@media (max-height: 740px) and (min-width: 768px) {
+  .bouquet-wrapper {
+    width: min(72vw, 430px);
+    max-height: 54dvh;
+  }
+
+  .bouquet-svg {
+    max-height: 54dvh;
+  }
+
+  .dedication {
+    margin-top: 0.1rem;
+  }
+
+  .recipient-name {
+    font-size: clamp(2.8rem, 5.2vw, 3.9rem);
+    line-height: 1.08;
+  }
+
+  .action-bar {
+    margin-top: 0.75rem;
+  }
+}
+
+/* ==========================================================================
+   Accessibility: Reduced Motion Support
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.18s !important;
+  }
+
+  .wax-seal-trigger {
+    opacity: 1 !important;
+    animation: none !important;
+  }
+
+  .intro-eyebrow,
+  .intro-whisper,
+  .btn-intro {
+    opacity: 1 !important;
+  }
+
+  .bouquet-shadow,
+  .layer-paper-back,
+  .stem-item,
+  .foliage-item,
+  .flower-item,
+  .gypso-item,
+  .layer-paper-front,
+  .paper-fold-left,
+  .paper-fold-right,
+  .layer-ribbon,
+  .sparkle-item {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .recipient-name {
+    animation: none !important;
+    background-position: 50% 0;
+  }
+
+  .sway-wrap:hover,
+  .flower-hit:hover .sway-wrap,
+  .foliage-hit:hover .sway-wrap {
+    transform: none !important;
+  }
+}
